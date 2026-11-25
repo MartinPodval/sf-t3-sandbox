@@ -1,19 +1,48 @@
-"""Command line: python3 -m wordstat <file>."""
+"""Command line: python3 -m wordstat [--top N] <file>."""
+import argparse
 import sys
 
 from wordstat import core
 
+USAGE = "usage: python3 -m wordstat [--top N] <file>"
+
+
+def positive_int(value):
+    n = int(value)
+    if n < 1:
+        raise ValueError(value)
+    return n
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
+def parse(argv):
+    parser = Parser(prog="python3 -m wordstat", usage=USAGE[len("usage: "):],
+                    allow_abbrev=False, add_help=False)
+    parser.add_argument("--top", type=positive_int)
+    parser.add_argument("file")
+    return parser.parse_args(argv)
+
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1:
-        print("usage: python3 -m wordstat <file>", file=sys.stderr)
+    try:
+        args = parse(argv)
+    except ValueError:
+        print(USAGE, file=sys.stderr)
         return 2
     try:
-        with open(argv[0], encoding="utf-8") as f:
+        with open(args.file, encoding="utf-8") as f:
             text = f.read()
     except OSError as e:
         print("wordstat: %s" % e, file=sys.stderr)
         return 1
-    print("words: %d" % core.count(text))
+    if args.top is None:
+        print("words: %d" % core.count(text))
+    else:
+        for word, n in core.top(text, args.top):
+            print("%s: %d" % (word, n))
     return 0
