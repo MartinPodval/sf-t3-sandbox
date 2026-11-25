@@ -28,3 +28,8 @@ def lines(text):
     if text and text[-1] not in "\r\n":
         n += 1
     return n
+
+
+def chars(text):
+    """The number of Unicode code points in text, line breaks included."""
+    return len(text)
