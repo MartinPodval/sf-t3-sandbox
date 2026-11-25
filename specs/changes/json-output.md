@@ -14,9 +14,10 @@ Adds a new capability file, `specs/json-output.md`, with this content:
 - Keys appear in the order shown: `words` first, then `top`. Without `--top` there is no `top` key.
 - The object is printed on one line, as Python's `json.dumps` writes it with its default
   separators, and ends in a newline.
-- `--json` takes no value, may come before or after the file, and may be given with or without
-  `--top`, in either order. Errors stay as `specs/counting.md` and `specs/top-words.md` say:
-  plain text on stderr with exit 1 or 2, never JSON.
+- `--json` takes no value: `--json=<anything>` prints a usage line to stderr and exits 2. It may
+  come before or after the file, and may be given with or without `--top`, in either order.
+- Errors stay as `specs/counting.md` and `specs/top-words.md` say: plain text on stderr with
+  exit 1 or 2, never JSON, and nothing on stdout.
 ```
 
 On `examples/sample.txt`, `--json --top 3` prints
