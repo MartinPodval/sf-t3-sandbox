@@ -52,6 +52,11 @@ def main(argv=None):
             result["lines"] = core.lines(text)
         if args.chars:
             result["chars"] = core.chars(text)
+        if args.longest:
+            found = core.longest(text)
+            result["longest"] = None if found is None else {"word": found[0], "length": found[1]}
+        if args.avg:
+            result["avg"] = float(core.avg(text))
         if args.top is not None:
             result["top"] = [{"word": w, "count": n} for w, n in core.top(text, args.top)]
         print(json.dumps(result))
