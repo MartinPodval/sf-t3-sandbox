@@ -231,3 +231,58 @@ class CharsCliTest(unittest.TestCase):
             self.assertTrue(err.startswith("wordstat: "))
         finally:
             os.unlink(f.name)
+
+
+class JsonLinesCharsCliTest(unittest.TestCase):
+    def test_cli_json_lines(self):
+        self.assertEqual(run_cli(["--json", "--lines", SAMPLE]),
+                         (0, '{"words": 19, "lines": 2}\n', ""))
+
+    def test_cli_json_chars(self):
+        self.assertEqual(run_cli(["--json", "--chars", SAMPLE]),
+                         (0, '{"words": 19, "chars": 93}\n', ""))
+
+    def test_cli_json_lines_chars_top_sample(self):
+        self.assertEqual(
+            run_cli(["--json", "--lines", "--chars", "--top", "2", SAMPLE]),
+            (0, '{"words": 19, "lines": 2, "chars": 93, "top": [{"word": "the", '
+                '"count": 4}, {"word": "dog", "count": 2}]}\n', ""))
+
+    def test_cli_json_key_order(self):
+        expected = run_cli(["--json", "--lines", "--chars", "--top", "2", SAMPLE])
+        self.assertEqual(expected[0], 0)
+        for opts in (["--chars", "--top", "2", "--json", "--lines"],
+                     ["--top", "2", "--chars", "--lines", "--json"],
+                     ["--lines", "--json", "--top", "2", "--chars"]):
+            self.assertEqual(run_cli(opts + [SAMPLE]), expected, opts)
+        self.assertEqual(run_cli([SAMPLE, "--chars", "--json", "--top", "2", "--lines"]),
+                         expected)
+
+    def test_cli_json_lines_chars_empty_file(self):
+        path = temp_file("")
+        try:
+            self.assertEqual(run_cli(["--json", "--lines", "--chars", path]),
+                             (0, '{"words": 0, "lines": 0, "chars": 0}\n', ""))
+        finally:
+            os.unlink(path)
+
+    def test_cli_json_lines_chars_only_output(self):
+        code, out, err = run_cli(["--json", "--lines", "--chars", SAMPLE])
+        self.assertEqual(code, 0)
+        self.assertNotIn("lines:", out)
+        self.assertNotIn("chars:", out)
+        self.assertEqual(out.count("\n"), 1)
+
+    def test_cli_json_lines_error_is_plain_text(self):
+        opts = ["--json", "--lines", "--chars"]
+        code, out, err = run_cli(opts + ["/nonexistent/nope.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            f.write(b"\xff\xfe bad")
+        try:
+            code, out, err = run_cli(opts + [f.name])
+            self.assertEqual((code, out), (1, ""))
+            self.assertTrue(err.startswith("wordstat: "))
+        finally:
+            os.unlink(f.name)
