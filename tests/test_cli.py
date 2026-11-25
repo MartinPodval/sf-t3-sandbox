@@ -67,3 +67,79 @@ class TopCliTest(unittest.TestCase):
         code, out, err = run_cli(["--bogus", SAMPLE])
         self.assertEqual((code, out), (2, ""))
         self.assertIn("usage", err)
+
+
+JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] <file>\n"
+SAMPLE_JSON_TOP3 = ('{"words": 19, "top": [{"word": "the", "count": 4}, '
+                    '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n')
+
+
+def temp_file(text):
+    f = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+    f.write(text)
+    f.close()
+    return f.name
+
+
+class JsonCliTest(unittest.TestCase):
+    def run_on(self, text, *opts):
+        path = temp_file(text)
+        try:
+            return run_cli(list(opts) + [path])
+        finally:
+            os.unlink(path)
+
+    def test_cli_json_words(self):
+        self.assertEqual(self.run_on("one two three", "--json"),
+                         (0, '{"words": 3}\n', ""))
+
+    def test_cli_json_top_sample(self):
+        self.assertEqual(run_cli(["--json", "--top", "3", SAMPLE]),
+                         (0, SAMPLE_JSON_TOP3, ""))
+
+    def test_cli_json_only_output(self):
+        for opts in (["--json"], ["--json", "--top", "2"]):
+            code, out, _ = run_cli(opts + [SAMPLE])
+            self.assertEqual(code, 0)
+            self.assertEqual(out.count("\n"), 1)
+            self.assertTrue(out.startswith("{") and out.endswith("}\n"))
+            self.assertNotIn("words:", out)
+            self.assertNotIn("the: 4", out)
+
+    def test_cli_json_digit_word(self):
+        code, out, _ = self.run_on("42", "--json", "--top", "1")
+        self.assertEqual((code, out),
+                         (0, '{"words": 1, "top": [{"word": "42", "count": 1}]}\n'))
+
+    def test_cli_json_usage_line(self):
+        for argv in ([], ["--json"], ["--top", "0", "x"], ["--bogus", "x"]):
+            code, out, err = run_cli(argv)
+            self.assertEqual((code, out, err), (2, "", JSON_USAGE))
+
+    def test_cli_json_option_after_file(self):
+        self.assertEqual(run_cli([SAMPLE, "--json", "--top", "3"]),
+                         (0, SAMPLE_JSON_TOP3, ""))
+
+    def test_cli_json_after_top(self):
+        self.assertEqual(run_cli(["--top", "3", "--json", SAMPLE]),
+                         (0, SAMPLE_JSON_TOP3, ""))
+
+    def test_cli_json_with_value(self):
+        code, out, err = run_cli(["--json=1", SAMPLE])
+        self.assertEqual((code, out, err), (2, "", JSON_USAGE))
+
+    def test_cli_json_empty_file(self):
+        self.assertEqual(self.run_on("", "--json"), (0, '{"words": 0}\n', ""))
+        self.assertEqual(self.run_on("", "--json", "--top", "3"),
+                         (0, '{"words": 0, "top": []}\n', ""))
+
+    def test_cli_json_repeated(self):
+        self.assertEqual(run_cli(["--json", "--json", SAMPLE]),
+                         run_cli(["--json", SAMPLE]))
+
+    def test_cli_json_error_is_plain_text(self):
+        code, out, err = run_cli(["--json", "/nonexistent/nope.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
+        code, out, err = run_cli(["--json", "--top", "0", SAMPLE])
+        self.assertEqual((code, out, err), (2, "", JSON_USAGE))
