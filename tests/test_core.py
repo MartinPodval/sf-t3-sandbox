@@ -41,3 +41,13 @@ class CharsTest(unittest.TestCase):
         for text, n in (("a\r\nb", 4), ("é", 1), ("é", 2),
                         ("﻿a", 2), ("﻿", 1), ("", 0), ("abc", 3)):
             self.assertEqual(core.chars(text), n, repr(text))
+
+
+class LongestTest(unittest.TestCase):
+    def test_longest(self):
+        self.assertEqual(core.longest("The quick brown fox"), ("quick", 5))
+        self.assertEqual(core.longest("Quick jumps"), ("quick", 5))
+        self.assertEqual(core.longest("a fox's b"), ("fox's", 5))
+        self.assertEqual(core.longest("ab 12345"), ("12345", 5))
+        self.assertIsNone(core.longest(""))
+        self.assertIsNone(core.longest(" ,.\n"))

@@ -69,7 +69,7 @@ class TopCliTest(unittest.TestCase):
         self.assertIn("usage", err)
 
 
-JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] <file>\n"
+JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] <file>\n"
 SAMPLE_JSON_TOP3 = ('{"words": 19, "top": [{"word": "the", "count": 4}, '
                     '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n')
 
@@ -286,3 +286,47 @@ class JsonLinesCharsCliTest(unittest.TestCase):
             self.assertTrue(err.startswith("wordstat: "))
         finally:
             os.unlink(f.name)
+
+
+class LongestCliTest(unittest.TestCase):
+    def run_text(self, text, args):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, newline="") as f:
+            f.write(text)
+        try:
+            return run_cli(args + [f.name])
+        finally:
+            os.unlink(f.name)
+
+    def test_cli_longest_sample(self):
+        self.assertEqual(run_cli(["--longest", SAMPLE]), (0, "longest: sleeps (6)\n", ""))
+
+    def test_cli_longest_tie_first_wins(self):
+        self.assertEqual(self.run_text("Quick jumps", ["--longest"]),
+                         (0, "longest: quick (5)\n", ""))
+
+    def test_cli_longest_no_words(self):
+        for text in ("", " \n,.;\n"):
+            self.assertEqual(self.run_text(text, ["--longest"]),
+                             (0, "longest: (none)\n", ""), repr(text))
+
+    def test_cli_longest_order(self):
+        code, out, _ = run_cli(["--top", "1", "--longest", "--chars", "--lines", SAMPLE])
+        self.assertEqual((code, out),
+                         (0, "lines: 2\nchars: 93\nlongest: sleeps (6)\nthe: 4\n"))
+        code, out, _ = run_cli(["--top", "1", "--chars", "--longest", SAMPLE])
+        self.assertEqual((code, out), (0, "chars: 93\nlongest: sleeps (6)\nthe: 4\n"))
+
+    def test_cli_longest_option_after_file(self):
+        self.assertEqual(run_cli([SAMPLE, "--longest"]), (0, "longest: sleeps (6)\n", ""))
+
+    def test_cli_longest_with_value(self):
+        self.assertEqual(run_cli(["--longest=1", SAMPLE]), (2, "", JSON_USAGE))
+
+    def test_cli_longest_repeated(self):
+        self.assertEqual(run_cli(["--longest", SAMPLE, "--longest"]),
+                         (0, "longest: sleeps (6)\n", ""))
+
+    def test_cli_longest_error_is_plain_text(self):
+        code, out, err = run_cli(["--longest", "/nonexistent/file.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
