@@ -69,7 +69,7 @@ class TopCliTest(unittest.TestCase):
         self.assertIn("usage", err)
 
 
-JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] <file>\n"
+JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] [--avg] <file>\n"
 SAMPLE_JSON_TOP3 = ('{"words": 19, "top": [{"word": "the", "count": 4}, '
                     '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n')
 
@@ -340,3 +340,46 @@ class LongestCliTest(unittest.TestCase):
         self.assertEqual(
             run_cli(["--json", "--longest", "--lines", "--chars", "--top", "1", SAMPLE]),
             (0, '{"words": 19, "lines": 2, "chars": 93, "top": [{"word": "the", "count": 4}]}\n', ""))
+
+
+class AvgCliTest(unittest.TestCase):
+    def run_text(self, text, args):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write(text)
+        try:
+            return run_cli(args + [f.name])
+        finally:
+            os.unlink(f.name)
+
+    def test_cli_avg_sample(self):
+        self.assertEqual(run_cli(["--avg", SAMPLE]), (0, "avg: 3.68\n", ""))
+
+    def test_cli_avg_two_decimals(self):
+        self.assertEqual(self.run_text("ab", ["--avg"]), (0, "avg: 2.00\n", ""))
+        self.assertEqual(self.run_text("abcdefghijkl", ["--avg"]), (0, "avg: 12.00\n", ""))
+
+    def test_cli_avg_rounds_half_up(self):
+        self.assertEqual(self.run_text("a a a a a a a ab", ["--avg"]), (0, "avg: 1.13\n", ""))
+
+    def test_cli_avg_no_words(self):
+        for text in ("", " \n,.;\n"):
+            self.assertEqual(self.run_text(text, ["--avg"]), (0, "avg: 0.00\n", ""), repr(text))
+
+    def test_cli_avg_order(self):
+        code, out, _ = run_cli(["--top", "1", "--avg", "--longest", "--chars", "--lines", SAMPLE])
+        self.assertEqual((code, out),
+                         (0, "lines: 2\nchars: 93\nlongest: sleeps (6)\navg: 3.68\nthe: 4\n"))
+
+    def test_cli_avg_option_after_file(self):
+        self.assertEqual(run_cli([SAMPLE, "--avg"]), (0, "avg: 3.68\n", ""))
+
+    def test_cli_avg_with_value(self):
+        self.assertEqual(run_cli(["--avg=1", SAMPLE]), (2, "", JSON_USAGE))
+
+    def test_cli_avg_repeated(self):
+        self.assertEqual(run_cli(["--avg", SAMPLE, "--avg"]), (0, "avg: 3.68\n", ""))
+
+    def test_cli_avg_error_is_plain_text(self):
+        code, out, err = run_cli(["--avg", "/nonexistent/file.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))

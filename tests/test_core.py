@@ -1,5 +1,7 @@
 import unittest
 
+from decimal import Decimal
+
 from wordstat import core
 
 
@@ -51,3 +53,13 @@ class LongestTest(unittest.TestCase):
         self.assertEqual(core.longest("ab 12345"), ("12345", 5))
         self.assertIsNone(core.longest(""))
         self.assertIsNone(core.longest(" ,.\n"))
+
+
+class AvgTest(unittest.TestCase):
+    def test_avg(self):
+        self.assertEqual(core.avg("a bb"), Decimal("1.50"))
+        self.assertEqual(core.avg("ab"), Decimal("2.00"))
+        self.assertEqual(core.avg("a a a a a a a ab"), Decimal("1.13"))
+        self.assertEqual(core.avg("fox's"), Decimal("5.00"))
+        self.assertEqual(core.avg(""), 0)
+        self.assertEqual(core.avg(" ,.\n"), 0)
