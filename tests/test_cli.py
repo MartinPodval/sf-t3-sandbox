@@ -331,16 +331,6 @@ class LongestCliTest(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertTrue(err.startswith("wordstat: "))
 
-    def test_cli_longest_json_ignores_longest(self):
-        self.assertEqual(run_cli(["--json", "--longest", SAMPLE]), (0, '{"words": 19}\n', ""))
-        self.assertEqual(run_cli([SAMPLE, "--longest", "--json"]), (0, '{"words": 19}\n', ""))
-        self.assertEqual(
-            run_cli(["--json", "--longest", "--lines", "--chars", "--top", "1", SAMPLE]),
-            run_cli(["--json", "--lines", "--chars", "--top", "1", SAMPLE]))
-        self.assertEqual(
-            run_cli(["--json", "--longest", "--lines", "--chars", "--top", "1", SAMPLE]),
-            (0, '{"words": 19, "lines": 2, "chars": 93, "top": [{"word": "the", "count": 4}]}\n', ""))
-
 
 class AvgCliTest(unittest.TestCase):
     def run_text(self, text, args):
@@ -381,5 +371,61 @@ class AvgCliTest(unittest.TestCase):
 
     def test_cli_avg_error_is_plain_text(self):
         code, out, err = run_cli(["--avg", "/nonexistent/file.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
+
+
+SAMPLE_JSON_LENGTHS = ('{"words": 19, "longest": {"word": "sleeps", "length": 6}, "avg": 3.68, '
+                       '"top": [{"word": "the", "count": 4}, {"word": "dog", "count": 2}]}\n')
+
+
+class JsonWordLengthsCliTest(unittest.TestCase):
+    def run_text(self, text, *opts):
+        path = temp_file(text)
+        try:
+            return run_cli(list(opts) + [path])
+        finally:
+            os.unlink(path)
+
+    def test_cli_json_longest_avg_sample(self):
+        self.assertEqual(run_cli(["--json", "--longest", "--avg", "--top", "2", SAMPLE]),
+                         (0, SAMPLE_JSON_LENGTHS, ""))
+
+    def test_cli_json_longest(self):
+        self.assertEqual(run_cli(["--json", "--longest", SAMPLE]),
+                         (0, '{"words": 19, "longest": {"word": "sleeps", "length": 6}}\n', ""))
+        self.assertEqual(run_cli([SAMPLE, "--longest", "--json"]),
+                         run_cli(["--json", "--longest", SAMPLE]))
+        self.assertEqual(self.run_text("a 12345 bb", "--json", "--longest"),
+                         (0, '{"words": 3, "longest": {"word": "12345", "length": 5}}\n', ""))
+
+    def test_cli_json_avg(self):
+        cases = [("a a a a a a a ab", "1.13"), ("abc abcd", "3.5"), ("ab", "2.0"),
+                 ("aaa aaa aaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa", "3.7")]
+        for text, expected in cases:
+            self.assertEqual(self.run_text(text, "--json", "--avg"),
+                             (0, '{"words": %d, "avg": %s}\n' % (len(text.split()), expected), ""))
+        self.assertEqual(run_cli(["--json", "--avg", SAMPLE]),
+                         (0, '{"words": 19, "avg": 3.68}\n', ""))
+
+    def test_cli_json_word_lengths_no_words(self):
+        for text in ("", " ,. \n"):
+            self.assertEqual(self.run_text(text, "--json", "--longest", "--avg"),
+                             (0, '{"words": 0, "longest": null, "avg": 0.0}\n', ""))
+
+    def test_cli_json_key_order_lengths(self):
+        code, out, err = run_cli(["--top", "1", "--avg", "--longest", "--chars", "--lines",
+                                  "--json", SAMPLE])
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, '{"words": 19, "lines": 2, "chars": 93, '
+                              '"longest": {"word": "sleeps", "length": 6}, "avg": 3.68, '
+                              '"top": [{"word": "the", "count": 4}]}\n')
+
+    def test_cli_json_only_given_keys(self):
+        self.assertNotIn('"longest"', run_cli(["--json", "--avg", SAMPLE])[1])
+        self.assertNotIn('"avg"', run_cli(["--json", "--longest", SAMPLE])[1])
+
+    def test_cli_json_word_lengths_error_is_plain_text(self):
+        code, out, err = run_cli(["--json", "--longest", "--avg", "/nonexistent/nope.txt"])
         self.assertEqual((code, out), (1, ""))
         self.assertTrue(err.startswith("wordstat: "))
