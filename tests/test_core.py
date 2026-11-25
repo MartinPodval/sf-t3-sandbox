@@ -1,0 +1,14 @@
+import unittest
+
+from wordstat import core
+
+
+class CountTest(unittest.TestCase):
+    def test_count_words(self):
+        self.assertEqual(core.count("The cat, the hat."), 4)
+
+    def test_count_empty(self):
+        self.assertEqual(core.count(""), 0)
+
+    def test_words_lower_case(self):
+        self.assertEqual(core.words("A b"), ["a", "b"])

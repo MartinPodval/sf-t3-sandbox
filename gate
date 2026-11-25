@@ -1,0 +1,7 @@
+#!/bin/sh
+# gate: the one check that defines done, locally and in CI.
+set -eu
+cd "$(dirname "$0")"
+python3 -m compileall -q wordstat tests
+python3 -m unittest discover -s tests -t . -q
+echo "gate: ok"
