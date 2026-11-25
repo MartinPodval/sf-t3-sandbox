@@ -330,3 +330,13 @@ class LongestCliTest(unittest.TestCase):
         code, out, err = run_cli(["--longest", "/nonexistent/file.txt"])
         self.assertEqual((code, out), (1, ""))
         self.assertTrue(err.startswith("wordstat: "))
+
+    def test_cli_longest_json_ignores_longest(self):
+        self.assertEqual(run_cli(["--json", "--longest", SAMPLE]), (0, '{"words": 19}\n', ""))
+        self.assertEqual(run_cli([SAMPLE, "--longest", "--json"]), (0, '{"words": 19}\n', ""))
+        self.assertEqual(
+            run_cli(["--json", "--longest", "--lines", "--chars", "--top", "1", SAMPLE]),
+            run_cli(["--json", "--lines", "--chars", "--top", "1", SAMPLE]))
+        self.assertEqual(
+            run_cli(["--json", "--longest", "--lines", "--chars", "--top", "1", SAMPLE]),
+            (0, '{"words": 19, "lines": 2, "chars": 93, "top": [{"word": "the", "count": 4}]}\n', ""))
