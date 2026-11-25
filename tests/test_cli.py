@@ -67,7 +67,9 @@ class TopCliTest(unittest.TestCase):
         self.assertIn("usage", err)
 
 
-class JsonCliTest(TopCliTest):
+class JsonCliTest(unittest.TestCase):
+    write = TopCliTest.write
+
     def test_cli_json_words(self):
         path = self.write("one two three")
         self.assertEqual(run(["--json", path]), (0, '{"words": 3}\n', ""))
