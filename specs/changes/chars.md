@@ -9,6 +9,8 @@ Replaces the content of `specs/lines-and-chars.md` with:
   file, and exits 0. It prints no `words: <n>` line.
 - A line ends at `\n`, `\r\n` or `\r`, and a last line without a line break counts too:
   `"a\nb"` has 2 lines, `"a\n"` 1, `"a\r\nb\rc"` 3, `"\n\n"` 2, and an empty file 0.
+  Only these three end a line: U+2028, U+0085, `\f`, `\v` and other characters that Python's
+  `str.splitlines()` also splits at don't, so `"a\u2028b"` has 1 line.
 - `python3 -m wordstat --chars <file>` prints `chars: <n>`, the number of Unicode code points
   in the UTF-8 file, and exits 0. It prints no `words: <n>` line.
 - Characters are counted as the file holds them, line breaks included and with no line-ending
@@ -17,8 +19,8 @@ Replaces the content of `specs/lines-and-chars.md` with:
 - The plain output lines come in a fixed order, whatever the order of the options:
   `lines: <n>`, then `chars: <n>`, then the `<word>: <count>` lines of `specs/top-words.md`.
 - `--lines` and `--chars` take no value: `--lines=<anything>` or `--chars=<anything>` prints
-  the usage line to stderr and exits 2. Each may come before or after the file, in any order
-  with the other options. A repeated option is the same as one.
+  the usage line of `specs/json-output.md` to stderr and exits 2. Each may come before or
+  after the file, in any order with the other options. A repeated option is the same as one.
 - Errors are as `specs/counting.md` says: plain text on stderr, nothing on stdout.
 ```
 
