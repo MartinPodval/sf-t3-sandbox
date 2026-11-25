@@ -1,10 +1,11 @@
-"""Command line: python3 -m wordstat [--top N] <file>."""
+"""Command line: python3 -m wordstat [--json] [--top N] <file>."""
 import argparse
+import json
 import sys
 
 from wordstat import core
 
-USAGE = "usage: python3 -m wordstat [--top N] <file>"
+USAGE = "usage: python3 -m wordstat [--json] [--top N] <file>"
 
 
 def positive_int(value):
@@ -22,6 +23,7 @@ class Parser(argparse.ArgumentParser):
 def parse(argv):
     parser = Parser(prog="python3 -m wordstat", usage=USAGE[len("usage: "):],
                     allow_abbrev=False, add_help=False)
+    parser.add_argument("--json", action="store_true")
     parser.add_argument("--top", type=positive_int)
     parser.add_argument("file")
     return parser.parse_args(argv)
@@ -40,7 +42,12 @@ def main(argv=None):
     except OSError as e:
         print("wordstat: %s" % e, file=sys.stderr)
         return 1
-    if args.top is None:
+    if args.json:
+        result = {"words": core.count(text)}
+        if args.top is not None:
+            result["top"] = [{"word": w, "count": n} for w, n in core.top(text, args.top)]
+        print(json.dumps(result))
+    elif args.top is None:
         print("words: %d" % core.count(text))
     else:
         for word, n in core.top(text, args.top):
