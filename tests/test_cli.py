@@ -65,3 +65,59 @@ class TopCliTest(unittest.TestCase):
         code, out, err = run(["--bogus", SAMPLE])
         self.assertEqual((code, out), (2, ""))
         self.assertIn("usage", err)
+
+
+class JsonCliTest(TopCliTest):
+    def test_cli_json_words(self):
+        path = self.write("one two three")
+        self.assertEqual(run(["--json", path]), (0, '{"words": 3}\n', ""))
+
+    def test_cli_json_top_sample(self):
+        self.assertEqual(run(["--json", "--top", "3", SAMPLE]), (0, (
+            '{"words": 19, "top": [{"word": "the", "count": 4}, '
+            '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n'), ""))
+
+    def test_cli_json_option_after_file(self):
+        self.assertEqual(
+            run([SAMPLE, "--json"]), (0, '{"words": 19}\n', ""))
+        self.assertEqual(run([SAMPLE, "--top", "1", "--json"]), (0, (
+            '{"words": 19, "top": [{"word": "the", "count": 4}]}\n'), ""))
+
+    def test_cli_json_after_top(self):
+        self.assertEqual(run(["--top", "1", "--json", SAMPLE]), (0, (
+            '{"words": 19, "top": [{"word": "the", "count": 4}]}\n'), ""))
+
+    def test_cli_json_with_value(self):
+        for bad in (["--json=1"], ["--json=x", "--top", "2"]):
+            code, out, err = run(bad + [SAMPLE])
+            self.assertEqual((code, out), (2, ""), bad)
+            self.assertIn("usage", err)
+
+    def test_cli_json_empty_file(self):
+        path = self.write("")
+        self.assertEqual(run(["--json", path]), (0, '{"words": 0}\n', ""))
+        self.assertEqual(
+            run(["--json", "--top", "3", path]),
+            (0, '{"words": 0, "top": []}\n', ""))
+
+    def test_cli_repeated_options(self):
+        self.assertEqual(
+            run(["--json", "--json", SAMPLE]), (0, '{"words": 19}\n', ""))
+        self.assertEqual(
+            run(["--top", "2", "--top", "3", SAMPLE]),
+            run(["--top", "3", SAMPLE]))
+        self.assertEqual(
+            run(["--json", "--top", "2", "--top", "1", "--json", SAMPLE]),
+            run(["--json", "--top", "1", SAMPLE]))
+
+    def test_cli_json_error_is_plain_text(self):
+        code, out, err = run(["--json", "/nonexistent/x.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
+        self.assertNotIn("{", err)
+        for bad in (["--json", "--top", "0"], ["--json", "--top", "x"],
+                    ["--json", "--top"]):
+            code, out, err = run(bad + [SAMPLE])
+            self.assertEqual((code, out), (2, ""), bad)
+            self.assertIn("usage", err)
+            self.assertNotIn("{", err)
