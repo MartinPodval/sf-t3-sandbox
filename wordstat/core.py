@@ -1,6 +1,8 @@
 """Counting words."""
 import re
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
 
 LINE_BREAK = re.compile(r"\r\n|\n|\r")
 WORD = re.compile(r"[A-Za-z0-9']+")
@@ -42,3 +44,13 @@ def longest(text):
         return None
     word = max(found, key=len)  # max keeps the first of several equal keys
     return word, len(word)
+
+
+def avg(text):
+    """The mean word length of text, rounded half up to two decimals, as a Decimal; 0.00 with no words."""
+    found = words(text)
+    if not found:
+        return Decimal("0.00")
+    exact = Fraction(sum(len(w) for w in found), len(found))
+    return (Decimal(exact.numerator) / Decimal(exact.denominator)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP)

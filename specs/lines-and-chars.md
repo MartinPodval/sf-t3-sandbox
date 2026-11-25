@@ -12,8 +12,8 @@
   conversion: `"a\r\nb"` has 4, `"é"` (U+00E9) 1, `"e"` followed by U+0301 2, a leading
   byte-order mark (U+FEFF) counts 1, and an empty file has 0.
 - The plain output lines come in a fixed order, whatever the order of the options:
-  `lines: <n>`, then `chars: <n>`, then the `longest:` line of `specs/word-lengths.md`, then the
-  `<word>: <count>` lines of `specs/top-words.md`.
+  `lines: <n>`, then `chars: <n>`, then the `longest:` and `avg:` lines
+  of `specs/word-lengths.md`, then the `<word>: <count>` lines of `specs/top-words.md`.
 - `--lines` and `--chars` take no value: `--lines=<anything>` or `--chars=<anything>` prints
   the usage line of `specs/json-output.md` to stderr and exits 2. Each may come before or
   after the file, in any order with the other options. A repeated option is the same as one.
