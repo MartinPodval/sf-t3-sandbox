@@ -46,6 +46,10 @@ def main(argv=None):
         return 1
     if args.json:
         result = {"words": core.count(text)}
+        if args.lines:
+            result["lines"] = core.lines(text)
+        if args.chars:
+            result["chars"] = core.chars(text)
         if args.top is not None:
             result["top"] = [{"word": w, "count": n} for w, n in core.top(text, args.top)]
         print(json.dumps(result))
