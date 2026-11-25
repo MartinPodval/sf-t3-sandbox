@@ -69,7 +69,7 @@ class TopCliTest(unittest.TestCase):
         self.assertIn("usage", err)
 
 
-JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] <file>\n"
+JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] <file>\n"
 SAMPLE_JSON_TOP3 = ('{"words": 19, "top": [{"word": "the", "count": 4}, '
                     '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n')
 
@@ -183,5 +183,51 @@ class LinesCliTest(unittest.TestCase):
                 self.assertEqual((code, out), (1, ""), opts)
                 self.assertTrue(err.startswith("wordstat: "), opts)
                 self.assertNotIn("Traceback", err)
+        finally:
+            os.unlink(f.name)
+
+
+class CharsCliTest(unittest.TestCase):
+    def test_cli_chars_sample(self):
+        self.assertEqual(run_cli(["--chars", SAMPLE]), (0, "chars: 93\n", ""))
+
+    def test_cli_chars_crlf_file(self):
+        path = temp_file("")
+        try:
+            with open(path, "wb") as f:
+                f.write(b"a\r\nb")
+            self.assertEqual(run_cli(["--chars", path]), (0, "chars: 4\n", ""))
+        finally:
+            os.unlink(path)
+
+    def test_cli_lines_chars_order(self):
+        for opts in (["--chars", "--lines"], ["--lines", "--chars"]):
+            self.assertEqual(run_cli(opts + [SAMPLE]),
+                             (0, "lines: 2\nchars: 93\n", ""), opts)
+
+    def test_cli_chars_with_top(self):
+        self.assertEqual(run_cli(["--top", "1", "--chars", "--lines", SAMPLE]),
+                         (0, "lines: 2\nchars: 93\nthe: 4\n", ""))
+
+    def test_cli_chars_option_after_file(self):
+        self.assertEqual(run_cli([SAMPLE, "--chars"]), (0, "chars: 93\n", ""))
+
+    def test_cli_chars_with_value(self):
+        self.assertEqual(run_cli(["--chars=1", SAMPLE]), (2, "", JSON_USAGE))
+
+    def test_cli_chars_repeated(self):
+        self.assertEqual(run_cli(["--chars", "--chars", SAMPLE]),
+                         run_cli(["--chars", SAMPLE]))
+
+    def test_cli_chars_error_is_plain_text(self):
+        code, out, err = run_cli(["--chars", "/nonexistent/nope.txt"])
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("wordstat: "))
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            f.write(b"\xff\xfe bad")
+        try:
+            code, out, err = run_cli(["--chars", f.name])
+            self.assertEqual((code, out), (1, ""))
+            self.assertTrue(err.startswith("wordstat: "))
         finally:
             os.unlink(f.name)
