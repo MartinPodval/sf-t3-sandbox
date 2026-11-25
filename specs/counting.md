@@ -4,4 +4,4 @@
 - Words compare lower-cased.
 - `python3 -m wordstat <file>` prints `words: <n>`, the number of words in the UTF-8 file, and
   exits 0. With no file argument it prints a usage line to stderr and exits 2; an unreadable
-  file prints `wordstat: <error>` to stderr and exits 1.
+  file, or one that isn't valid UTF-8, prints `wordstat: <error>` to stderr and exits 1.

@@ -1,11 +1,11 @@
-"""Command line: python3 -m wordstat [--json] [--top N] <file>."""
+"""Command line: python3 -m wordstat [--json] [--top N] [--lines] <file>."""
 import argparse
 import json
 import sys
 
 from wordstat import core
 
-USAGE = "usage: python3 -m wordstat [--json] [--top N] <file>"
+USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] <file>"
 
 
 def positive_int(value):
@@ -25,6 +25,7 @@ def parse(argv):
                     allow_abbrev=False, add_help=False)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--top", type=positive_int)
+    parser.add_argument("--lines", action="store_true")
     parser.add_argument("file")
     return parser.parse_args(argv)
 
@@ -37,9 +38,9 @@ def main(argv=None):
         print(USAGE, file=sys.stderr)
         return 2
     try:
-        with open(args.file, encoding="utf-8") as f:
+        with open(args.file, encoding="utf-8", newline="") as f:
             text = f.read()
-    except OSError as e:
+    except (OSError, UnicodeDecodeError) as e:
         print("wordstat: %s" % e, file=sys.stderr)
         return 1
     if args.json:
@@ -47,9 +48,12 @@ def main(argv=None):
         if args.top is not None:
             result["top"] = [{"word": w, "count": n} for w, n in core.top(text, args.top)]
         print(json.dumps(result))
-    elif args.top is None:
-        print("words: %d" % core.count(text))
     else:
-        for word, n in core.top(text, args.top):
-            print("%s: %d" % (word, n))
+        if args.lines:
+            print("lines: %d" % core.lines(text))
+        if args.top is None and not args.lines:
+            print("words: %d" % core.count(text))
+        elif args.top is not None:
+            for word, n in core.top(text, args.top):
+                print("%s: %d" % (word, n))
     return 0

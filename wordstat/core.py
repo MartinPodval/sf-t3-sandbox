@@ -2,6 +2,7 @@
 import re
 from collections import Counter
 
+LINE_BREAK = re.compile(r"\r\n|\n|\r")
 WORD = re.compile(r"[A-Za-z0-9']+")
 
 
@@ -19,3 +20,11 @@ def top(text, n):
     """The n most frequent words of text as (word, count): higher count first, then alphabetical."""
     counts = Counter(words(text))
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:n]
+
+
+def lines(text):
+    """The number of lines in text: line breaks (\\n, \\r\\n, \\r), plus one for an unterminated last line."""
+    n = len(LINE_BREAK.findall(text))
+    if text and text[-1] not in "\r\n":
+        n += 1
+    return n
