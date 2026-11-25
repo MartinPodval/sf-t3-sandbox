@@ -33,3 +33,12 @@ def lines(text):
 def chars(text):
     """The number of Unicode code points in text, line breaks included."""
     return len(text)
+
+
+def longest(text):
+    """The longest word of text as (word, length), the first of equals; None when there are no words."""
+    found = words(text)
+    if not found:
+        return None
+    word = max(found, key=len)  # max keeps the first of several equal keys
+    return word, len(word)

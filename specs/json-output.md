@@ -24,4 +24,4 @@
 - Errors stay as `specs/counting.md`, `specs/top-words.md` and `specs/lines-and-chars.md` say:
   plain text on stderr with exit 1 or 2, never JSON, and nothing on stdout.
 - The usage line, for every usage error, is
-  `usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] <file>`.
+  `usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] <file>`.

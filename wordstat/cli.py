@@ -1,11 +1,11 @@
-"""Command line: python3 -m wordstat [--json] [--top N] [--lines] [--chars] <file>."""
+"""Command line: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] <file>."""
 import argparse
 import json
 import sys
 
 from wordstat import core
 
-USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] <file>"
+USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] [--chars] [--longest] <file>"
 
 
 def positive_int(value):
@@ -27,6 +27,7 @@ def parse(argv):
     parser.add_argument("--top", type=positive_int)
     parser.add_argument("--lines", action="store_true")
     parser.add_argument("--chars", action="store_true")
+    parser.add_argument("--longest", action="store_true")
     parser.add_argument("file")
     return parser.parse_args(argv)
 
@@ -58,7 +59,10 @@ def main(argv=None):
             print("lines: %d" % core.lines(text))
         if args.chars:
             print("chars: %d" % core.chars(text))
-        if args.top is None and not args.lines and not args.chars:
+        if args.longest:
+            found = core.longest(text)
+            print("longest: (none)" if found is None else "longest: %s (%d)" % found)
+        if args.top is None and not (args.lines or args.chars or args.longest):
             print("words: %d" % core.count(text))
         elif args.top is not None:
             for word, n in core.top(text, args.top):
