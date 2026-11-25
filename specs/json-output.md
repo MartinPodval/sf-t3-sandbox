@@ -1,8 +1,3 @@
-# Change: JSON output
-
-Adds a new capability file, `specs/json-output.md`, with this content:
-
-```markdown
 # Spec: JSON output
 
 - `python3 -m wordstat --json <file>` prints the statistics of the file as one JSON object,
@@ -19,13 +14,3 @@ Adds a new capability file, `specs/json-output.md`, with this content:
   A repeated `--json` is the same as one.
 - Errors stay as `specs/counting.md` and `specs/top-words.md` say: plain text on stderr with
   exit 1 or 2, never JSON, and nothing on stdout.
-```
-
-On `examples/sample.txt`, `--json --top 3` prints
-`{"words": 19, "top": [{"word": "the", "count": 4}, {"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}`.
-
-It also adds this bullet to `specs/top-words.md` (owner's answer 12a on goal #2):
-
-```markdown
-- A repeated `--top` is accepted; the last one wins (`--top 2 --top 3` equals `--top 3`).
-```

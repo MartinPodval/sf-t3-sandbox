@@ -10,3 +10,4 @@
   usage line to stderr and exits 2.
 - Options may come before or after the file, and `--top=N` equals `--top N`. An unknown option
   prints a usage line to stderr and exits 2.
+- A repeated `--top` is accepted; the last one wins (`--top 2 --top 3` equals `--top 3`).
