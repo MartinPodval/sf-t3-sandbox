@@ -69,7 +69,7 @@ class TopCliTest(unittest.TestCase):
         self.assertIn("usage", err)
 
 
-JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] <file>\n"
+JSON_USAGE = "usage: python3 -m wordstat [--json] [--top N] [--lines] <file>\n"
 SAMPLE_JSON_TOP3 = ('{"words": 19, "top": [{"word": "the", "count": 4}, '
                     '{"word": "dog", "count": 2}, {"word": "fox", "count": 2}]}\n')
 
@@ -143,3 +143,45 @@ class JsonCliTest(unittest.TestCase):
         self.assertTrue(err.startswith("wordstat: "))
         code, out, err = run_cli(["--json", "--top", "0", SAMPLE])
         self.assertEqual((code, out, err), (2, "", JSON_USAGE))
+
+
+class LinesCliTest(unittest.TestCase):
+    def test_cli_lines_sample(self):
+        self.assertEqual(run_cli(["--lines", SAMPLE]), (0, "lines: 2\n", ""))
+
+    def test_cli_lines_with_top(self):
+        self.assertEqual(run_cli(["--top", "1", "--lines", SAMPLE]),
+                         (0, "lines: 2\nthe: 4\n", ""))
+        self.assertEqual(run_cli(["--lines", "--top", "1", SAMPLE]),
+                         (0, "lines: 2\nthe: 4\n", ""))
+
+    def test_cli_lines_option_after_file(self):
+        self.assertEqual(run_cli([SAMPLE, "--lines"]), (0, "lines: 2\n", ""))
+
+    def test_cli_lines_with_value(self):
+        self.assertEqual(run_cli(["--lines=1", SAMPLE]), (2, "", JSON_USAGE))
+
+    def test_cli_lines_repeated(self):
+        self.assertEqual(run_cli(["--lines", "--lines", SAMPLE]),
+                         run_cli(["--lines", SAMPLE]))
+
+    def test_cli_lines_no_break_variants(self):
+        path = temp_file("")
+        try:
+            with open(path, "wb") as f:
+                f.write(b"a\r\nb\rc")
+            self.assertEqual(run_cli(["--lines", path]), (0, "lines: 3\n", ""))
+        finally:
+            os.unlink(path)
+
+    def test_cli_invalid_utf8(self):
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as f:
+            f.write(b"\xff\xfe bad")
+        try:
+            for opts in ([], ["--lines"]):
+                code, out, err = run_cli(opts + [f.name])
+                self.assertEqual((code, out), (1, ""), opts)
+                self.assertTrue(err.startswith("wordstat: "), opts)
+                self.assertNotIn("Traceback", err)
+        finally:
+            os.unlink(f.name)
