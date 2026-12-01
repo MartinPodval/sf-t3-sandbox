@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""pr-report: the tests table of reports.md, one row per test module, vs origin/main."""
-import glob, os, re, subprocess, sys, unittest
+"""pr-report: the tests table of reports.md, one row per test module, vs origin/main,
+then `tests: <n>` (specs/pr-report.md)."""
+import glob, importlib, os, re, subprocess, sys, unittest
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 def names(text):
@@ -8,15 +9,23 @@ def names(text):
 rows, tot = [], [0, 0, 0]
 for path in sorted(glob.glob("tests/test_*.py")):
     mod = path[:-3].replace("/", ".")
-    suite = unittest.defaultTestLoader.loadTestsFromName(mod)
-    res = unittest.TextTestRunner(stream=open(os.devnull, "w")).run(suite)
-    run = res.testsRun
-    passed = run - len(res.failures) - len(res.errors)
     try:
-        old = subprocess.run(["git", "show", "origin/main:" + path], capture_output=True, text=True).stdout
+        module = importlib.import_module(mod)
+    except KeyboardInterrupt:
+        raise
+    except BaseException:  # SystemExit too: the report goes on with the next module
+        run, passed = 1, 0
+    else:
+        suite = unittest.defaultTestLoader.loadTestsFromModule(module)
+        res = unittest.TextTestRunner(stream=open(os.devnull, "w")).run(suite)
+        run = res.testsRun
+        passed = run - len(res.failures) - len(res.errors)
+    try:
+        old = subprocess.run(["git", "show", "origin/main:" + path], capture_output=True,
+                             encoding="utf-8", errors="replace").stdout
     except OSError:
         old = ""
-    new = len(names(open(path).read()) - names(old))
+    new = len(names(open(path, encoding="utf-8", errors="replace").read()) - names(old))
     rows.append((path, run, new, passed))
     tot = [tot[0] + run, tot[1] + new, tot[2] + passed]
 print("| Package | Tests | New | Passed | Coverage | Δ vs `main` |")
@@ -24,4 +33,5 @@ print("|---|---|---|---|---|---|")
 for p, r, n, s in rows:
     print("| `%s` | %d | %d | %d | n/a | n/a |" % (p, r, n, s))
 print("| **Total** | %d | %d | %d | n/a | n/a |" % tuple(tot))
+print("tests: %d" % tot[0])
 sys.exit(0 if tot[0] == tot[2] else 1)

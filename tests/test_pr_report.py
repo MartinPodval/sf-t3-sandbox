@@ -7,16 +7,9 @@ import unittest
 
 PR_REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "pr-report")
 
-TWO_PASSING = """import unittest
-
-
-class T(unittest.TestCase):
-    def test_one(self):
-        pass
-
-    def test_two(self):
-        pass
-"""
+# One line, so that pr-report's New column doesn't count these as this module's tests.
+TWO_PASSING = ("import unittest\n\n\nclass T(unittest.TestCase):\n"
+               "    def test_one(self):\n        pass\n\n    def test_two(self):\n        pass\n")
 
 
 def row(module, tests, new, passed):
@@ -70,7 +63,7 @@ class PrReportTest(unittest.TestCase):
 
     def test_pr_report_module_raises_on_import(self):
         for source in ("import no_such_module\n", "raise RuntimeError\n",
-                       "raise SystemExit(0)\n", b"# \xff\n"):
+                       "raise SystemExit(0)\n", b"x = '\xff'\n"):
             with self.subTest(source=source):
                 code, lines = self.report(test_broken=source, test_good=TWO_PASSING)
                 self.assertEqual(code, 1)
