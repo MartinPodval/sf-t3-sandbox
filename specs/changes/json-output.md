@@ -19,8 +19,9 @@ Adds the new capability file `specs/json-output.md` with this content:
 - `--json` takes no value: `--json=<anything>` prints the usage line of `specs/word-lengths.md`
   to stderr and exits 2. It may come before or after the file, in any order with `--shortest`.
   A repeated `--json` is the same as one.
-- Errors stay plain text, as `specs/counting.md` says, even with `--json`: an unreadable file
-  prints `wordstat: <error>` to stderr, nothing on stdout, and exits 1.
+- Errors stay plain text, as `specs/counting.md` says, even with `--json`: a file that can't be
+  opened or read prints `wordstat: <error>` to stderr, nothing on stdout, and exits 1. A file
+  that isn't valid UTF-8 behaves as it does without `--json`; this spec doesn't change it.
 ```
 
 It also changes `specs/word-lengths.md`: its usage line becomes
