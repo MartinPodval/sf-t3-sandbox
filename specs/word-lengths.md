@@ -11,5 +11,5 @@
   `shortest: - (0)`, and exits 0.
 - Options may come before or after the file. A repeated `--shortest` is the same as one.
   An unknown option, `--shortest=<anything>`, or a missing or second file argument prints
-  `usage: python3 -m wordstat [--shortest] <file>` to stderr and exits 2.
+  `usage: python3 -m wordstat [--json] [--shortest] <file>` to stderr and exits 2.
 - Errors are as `specs/counting.md` says: plain text on stderr, nothing on stdout.
