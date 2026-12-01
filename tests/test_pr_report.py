@@ -54,6 +54,14 @@ class PrReportTest(unittest.TestCase):
         self.assertIn(row("test_a.py", 2, 2, 2), lines)
         self.assertEqual(lines[-1], "tests: 2")
 
+    def test_pr_report_counts_expected_failures_and_unexpected_successes(self):
+        source = TWO_PASSING.replace("    def ", "    @unittest.expectedFailure\n    def ")
+        source = source.replace("pass\n", "self.fail()\n", 1)
+        code, lines = self.report(test_a=source)
+        self.assertEqual(code, 0)
+        self.assertIn(row("test_a.py", 2, 2, 2), lines)
+        self.assertEqual(lines[-1], "tests: 2")
+
     def test_pr_report_module_fails_to_import(self):
         code, lines = self.report(test_broken="def (:\n", test_good=TWO_PASSING)
         self.assertEqual(code, 1)
