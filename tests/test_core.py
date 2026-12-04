@@ -10,5 +10,11 @@ class CountTest(unittest.TestCase):
     def test_count_empty(self):
         self.assertEqual(core.count(""), 0)
 
+    def test_unique_ignores_case(self):
+        self.assertEqual(core.unique("The cat, the hat."), 3)
+
+    def test_unique_no_words(self):
+        self.assertEqual(core.unique(" .,; "), 0)
+
     def test_words_lower_case(self):
         self.assertEqual(core.words("A b"), ["a", "b"])
