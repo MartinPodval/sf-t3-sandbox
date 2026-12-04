@@ -12,3 +12,8 @@ def words(text):
 def count(text):
     """The number of words in text."""
     return len(words(text))
+
+
+def unique(text):
+    """The number of distinct words in text."""
+    return len(set(words(text)))
